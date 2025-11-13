@@ -21,63 +21,84 @@ function extractProfileData() {
       data.profile.location = locationElement?.innerText?.trim() || '';
   
       // About section
-      const aboutSection = document.querySelector('#about')?.parentElement?.parentElement;
+      const aboutSection = document.querySelector('#about')?.parentElement;
       const aboutText = aboutSection?.querySelector('.inline-show-more-text span[aria-hidden="true"]');
       data.profile.about = aboutText?.innerText?.trim() || '';
   
       // Experience
       data.profile.experience = [];
-      const experienceSection = document.querySelector('#experience')?.parentElement?.parentElement;
-      if (experienceSection) {
-        const experienceItems = experienceSection.querySelectorAll('li.artdeco-list__item');
-        
-        experienceItems.forEach(item => {
-          const titleElement = item.querySelector('.mr1.t-bold span[aria-hidden="true"]');
-          const companyElement = item.querySelector('.t-14.t-normal span[aria-hidden="true"]');
-          const durationElement = item.querySelector('.t-14.t-normal.t-black--light span[aria-hidden="true"]');
-          const descriptionElement = item.querySelector('.inline-show-more-text span[aria-hidden="true"]');
-  
-          if (titleElement) {
-            data.profile.experience.push({
-              title: titleElement.innerText?.trim() || '',
-              company: companyElement?.innerText?.trim() || '',
-              duration: durationElement?.innerText?.trim() || '',
-              description: descriptionElement?.innerText?.trim() || ''
-            });
-          }
-        });
+      const experienceAnchor = document.querySelector('#experience');
+      if (experienceAnchor) {
+        // Find the list container div that comes after the header section
+        let current = experienceAnchor.nextElementSibling;
+        while (current && !current.querySelector('li.artdeco-list__item')) {
+          current = current.nextElementSibling;
+        }
+        if (current) {
+          const experienceItems = current.querySelectorAll('li.artdeco-list__item');
+          
+          experienceItems.forEach(item => {
+            const titleElement = item.querySelector('.mr1.hoverable-link-text.t-bold');
+            const companyElement = item.querySelector('.t-14.t-normal:not(.t-black--light)');
+            const durationElement = item.querySelector('.t-14.t-normal.t-black--light');
+            const descriptionElement = item.querySelector('.inline-show-more-text');
+
+            if (titleElement) {
+              data.profile.experience.push({
+                title: titleElement.innerText?.trim() || '',
+                company: companyElement?.innerText?.trim() || '',
+                duration: durationElement?.innerText?.trim() || '',
+                description: descriptionElement?.innerText?.trim() || ''
+              });
+            }
+          });
+        }
       }
   
       // Education
       data.profile.education = [];
-      const educationSection = document.querySelector('#education')?.parentElement?.parentElement;
-      if (educationSection) {
-        const educationItems = educationSection.querySelectorAll('li.artdeco-list__item');
-        
-        educationItems.forEach(item => {
-          const schoolElement = item.querySelector('.mr1.t-bold span[aria-hidden="true"]');
-          const degreeElement = item.querySelector('.t-14.t-normal span[aria-hidden="true"]');
+      const educationAnchor = document.querySelector('#education');
+      if (educationAnchor) {
+        // Find the list container div that comes after the header section
+        let current = educationAnchor.nextElementSibling;
+        while (current && !current.querySelector('li.artdeco-list__item')) {
+          current = current.nextElementSibling;
+        }
+        if (current) {
+          const educationItems = current.querySelectorAll('li.artdeco-list__item');
           
-          if (schoolElement) {
-            data.profile.education.push({
-              school: schoolElement.innerText?.trim() || '',
-              degree: degreeElement?.innerText?.trim() || ''
-            });
-          }
-        });
+          educationItems.forEach(item => {
+            const schoolElement = item.querySelector('.mr1.hoverable-link-text.t-bold');
+            const degreeElement = item.querySelector('.t-14.t-normal');
+            
+            if (schoolElement) {
+              data.profile.education.push({
+                school: schoolElement.innerText?.trim() || '',
+                degree: degreeElement?.innerText?.trim() || ''
+              });
+            }
+          });
+        }
       }
   
       // Skills
       data.profile.skills = [];
-      const skillsSection = document.querySelector('#skills')?.parentElement?.parentElement;
-      if (skillsSection) {
-        const skillItems = skillsSection.querySelectorAll('.mr1.hoverable-link-text.t-bold span[aria-hidden="true"]');
-        skillItems.forEach(skill => {
-          const skillText = skill.innerText?.trim();
-          if (skillText) {
-            data.profile.skills.push(skillText);
-          }
-        });
+      const skillsAnchor = document.querySelector('#skills');
+      if (skillsAnchor) {
+        // Find the list container div that comes after the header section
+        let current = skillsAnchor.nextElementSibling;
+        while (current && !current.querySelector('li.artdeco-list__item')) {
+          current = current.nextElementSibling;
+        }
+        if (current) {
+          const skillItems = current.querySelectorAll('.mr1.hoverable-link-text.t-bold');
+          skillItems.forEach(skill => {
+            const skillText = skill.innerText?.trim();
+            if (skillText) {
+              data.profile.skills.push(skillText);
+            }
+          });
+        }
       }
   
     } catch (error) {
@@ -88,11 +109,87 @@ function extractProfileData() {
     return data;
   }
   
+  async function fetchPosts(username) {
+    try {
+      // Construct the posts/activity URL
+      const postsUrl = `https://www.linkedin.com/in/${username}/recent-activity/all/`;
+      
+      // Fetch the posts page with credentials to include cookies
+      const response = await fetch(postsUrl, {
+        credentials: 'include',
+        headers: {
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        }
+      });
+
+        if (!response.ok) {
+          console.error('Failed to fetch posts:', response.status);
+        throw new Error(`Failed to fetch posts: ${response.status}`);
+      }
+
+      const html = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      // Extract posts from the page
+      const posts = [];
+      // LinkedIn posts are typically in feed update containers
+      const postElements = doc.querySelectorAll('.feed-shared-update-v2, .feed-shared-update-v2__description, .feed-shared-text');
+      
+      postElements.forEach((element, index) => {
+        const text = element.innerText?.trim();
+        if (text && text.length > 0) {
+          posts.push({
+            index: index + 1,
+            text: text.substring(0, 500) // Limit length
+          });
+        }
+      });
+
+      // Alternative: try to find posts in different structures
+      if (posts.length === 0) {
+        const altPosts = doc.querySelectorAll('[data-test-id="feed-shared-update-v2"]');
+        altPosts.forEach((element, index) => {
+          const text = element.innerText?.trim();
+          if (text) {
+            posts.push({
+              index: index + 1,
+              text: text.substring(0, 500)
+            });
+          }
+        });
+      }
+      if(posts.length === 0) {
+        console.error('No posts found');
+        return { success: true, posts: html, error: 'No posts found' };
+      }
+      return { success: true, posts, url: postsUrl };
+    } catch (error) {
+      console.error('Error fetching posts:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   // Listen for messages from popup
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'extractProfile') {
       const profileData = extractProfileData();
       sendResponse({ success: true, data: profileData });
+    } else if (request.action === 'fetchPosts') {
+      // Extract username from current URL
+      const urlMatch = window.location.pathname.match(/\/in\/([^\/]+)/);
+      const username = urlMatch ? urlMatch[1] : null;
+      
+      if (!username) {
+        sendResponse({ success: false, error: 'Could not extract username from URL' });
+        return true;
+      }
+
+      fetchPosts(username).then(result => {
+        sendResponse(result);
+      });
+      
+      return true; // Keep the message channel open for async response
     }
     return true; // Keep the message channel open for async response
   });

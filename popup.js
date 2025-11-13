@@ -35,19 +35,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!response.success) {
           throw new Error('Failed to extract profile data');
         }
-  
+        
         // Send to background script for API call
-        const summaryResponse = await chrome.runtime.sendMessage({
-          action: 'summarizeProfile',
-          data: response.data
-        });
-  
-        if (!summaryResponse.success) {
-          throw new Error(summaryResponse.error || 'Failed to generate summary');
-        }
-  
-        // Display the summary
-        elements.summaryText.textContent = summaryResponse.summary;
+        // const summaryResponse = await chrome.runtime.sendMessage({
+        //     action: 'summarizeProfile',
+        //     data: response.data
+        //   });
+    
+        //   if (!summaryResponse.success) {
+        //     throw new Error(summaryResponse.error || 'Failed to generate summary');
+        //   }
+        elements.summaryText.textContent = JSON.stringify(response.data, null, 2);
         showView('result');
   
       } catch (error) {
