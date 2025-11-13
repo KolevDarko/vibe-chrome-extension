@@ -37,15 +37,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         
         // Send to background script for API call
-        // const summaryResponse = await chrome.runtime.sendMessage({
-        //     action: 'summarizeProfile',
-        //     data: response.data
-        //   });
+        const summaryResponse = await chrome.runtime.sendMessage({
+            action: 'summarizeProfile',
+            data: { profile: response.data, url: tab.url }
+          });
     
-        //   if (!summaryResponse.success) {
-        //     throw new Error(summaryResponse.error || 'Failed to generate summary');
-        //   }
-        elements.summaryText.textContent = JSON.stringify(response.data, null, 2);
+          if (!summaryResponse.success) {
+            throw new Error(summaryResponse.error || 'Failed to generate summary');
+          }
+        elements.summaryText.textContent = summaryResponse.summary;
         showView('result');
   
       } catch (error) {

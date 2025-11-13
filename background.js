@@ -1,10 +1,11 @@
 // background.js - Service worker for API calls
 
-const API_ENDPOINT = 'http://localhost:3000/summarize';
+const API_ENDPOINT = 'http://localhost:3001/generate-profile-summary';
 
 // Handle messages from popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'summarizeProfile') {
+    console.log('Summarizing profile:', request.data.url);
     summarizeProfile(request.data)
       .then(summary => sendResponse({ success: true, summary }))
       .catch(error => sendResponse({ success: false, error: error.message }));
@@ -19,7 +20,7 @@ async function summarizeProfile(profileData) {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ profile: profileData })
+      body: JSON.stringify({ profileContent: profileData.profile, profileUrl: profileData.url })
     });
 
     if (!response.ok) {
