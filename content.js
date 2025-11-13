@@ -100,6 +100,64 @@ function extractProfileData() {
           });
         }
       }
+
+      // Featured Projects
+      data.profile.featured = [];
+      const featuredAnchor = document.querySelector('#featured');
+      if (featuredAnchor) {
+        // Find the carousel section
+        let current = featuredAnchor.nextElementSibling;
+        while (current && !current.querySelector('.artdeco-carousel__item')) {
+          current = current.nextElementSibling;
+        }
+        if (current) {
+          const featuredItems = current.querySelectorAll('.artdeco-carousel__item');
+          featuredItems.forEach(item => {
+            const typeElement = item.querySelector('.t-12.t-black--light');
+            const titleElement = item.querySelector('.text-heading-small');
+            const linkElement = item.querySelector('a[href]');
+            
+            if (titleElement || linkElement) {
+              data.profile.featured.push({
+                type: typeElement?.innerText?.trim() || '',
+                title: titleElement?.innerText?.trim() || '',
+                url: linkElement?.href || ''
+              });
+            }
+          });
+        }
+      }
+
+      // Latest Posts (Content Collections)
+      data.profile.posts = [];
+      const contentCollectionsAnchor = document.querySelector('#content_collections');
+      if (contentCollectionsAnchor) {
+        // Find the posts container
+        let current = contentCollectionsAnchor.nextElementSibling;
+        while (current && !current.querySelector('.profile-creator-shared-feed-update__mini-container')) {
+          current = current.nextElementSibling;
+        }
+        if (current) {
+          const postContainers = current.querySelectorAll('.profile-creator-shared-feed-update__mini-container');
+          postContainers.forEach(container => {
+            // Try to get full text from visually-hidden span first
+            const fullTextElement = container.querySelector('.visually-hidden');
+            const textElement = container.querySelector('.inline-show-more-text.t-14.t-black');
+            const linkElement = container.querySelector('a[href*="/feed/update/"]');
+            const timeElement = container.querySelector('.feed-mini-update-contextual-description__text');
+            
+            const postText = fullTextElement?.innerText?.trim() || textElement?.innerText?.trim() || '';
+            
+            if (postText || linkElement) {
+              data.profile.posts.push({
+                text: postText,
+                url: linkElement?.href || '',
+                time: timeElement?.innerText?.trim() || ''
+              });
+            }
+          });
+        }
+      }
   
     } catch (error) {
       console.error('Error extracting profile data:', error);
