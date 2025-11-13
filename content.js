@@ -114,15 +114,40 @@ function extractProfileData() {
           const featuredItems = current.querySelectorAll('.artdeco-carousel__item');
           featuredItems.forEach(item => {
             const typeElement = item.querySelector('.t-12.t-black--light');
-            const titleElement = item.querySelector('.text-heading-small');
+            const type = typeElement?.innerText?.trim() || '';
             const linkElement = item.querySelector('a[href]');
             
-            if (titleElement || linkElement) {
-              data.profile.featured.push({
-                type: typeElement?.innerText?.trim() || '',
-                title: titleElement?.innerText?.trim() || '',
-                url: linkElement?.href || ''
-              });
+            if (type && linkElement) {
+              if (type === 'Article') {
+                // Articles have a title in .text-heading-small
+                const titleElement = item.querySelector('.text-heading-small');
+                const descriptionElement = item.querySelector('.pvs-media-content__preview .text-body-small');
+                
+                data.profile.featured.push({
+                  type: type,
+                  title: titleElement?.innerText?.trim() || '',
+                  description: descriptionElement?.innerText?.trim() || '',
+                  url: linkElement.href
+                });
+              } else if (type === 'Post') {
+                // Posts have text content, not a title
+                const textElement = item.querySelector('.t-14.t-normal.t-black.ph3.pb2.text-body-small .inline-show-more-text') || 
+                                   item.querySelector('.t-14.t-normal.t-black.ph3.pb2.text-body-small');
+                
+                data.profile.featured.push({
+                  type: type,
+                  text: textElement?.innerText?.trim() || '',
+                  url: linkElement.href
+                });
+              } else {
+                // Other types (fallback)
+                const titleElement = item.querySelector('.text-heading-small');
+                data.profile.featured.push({
+                  type: type,
+                  title: titleElement?.innerText?.trim() || '',
+                  url: linkElement.href
+                });
+              }
             }
           });
         }
