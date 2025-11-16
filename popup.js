@@ -11,7 +11,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       copyBtn: document.getElementById('copy-btn'),
       retryBtn: document.getElementById('retry-btn'),
       summaryText: document.getElementById('summary-text'),
-      errorText: document.getElementById('error-text')
+      errorText: document.getElementById('error-text'),
+      generateDmBtn: document.getElementById('generate-dm-btn'),
+      dmResults: document.getElementById('dm-results'),
+      dmText: document.getElementById('dm-text'),
+      copyDmBtn: document.getElementById('copy-dm-btn')
     };
   
     // Check if we're on a LinkedIn profile page
@@ -69,6 +73,63 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Retry button
     elements.retryBtn.addEventListener('click', () => {
       showView('ready');
+    });
+
+    // Generate Cold DM button
+    elements.generateDmBtn.addEventListener('click', async () => {
+      elements.generateDmBtn.disabled = true;
+      elements.generateDmBtn.textContent = 'Generating...';
+      
+      try {
+        // Send only the URL to background script for API call
+        const dmResponse = await chrome.runtime.sendMessage({
+          action: 'generateColdDMs',
+          url: tab.url
+        });
+
+        if (!dmResponse.success) {
+          throw new Error(dmResponse.error || 'Failed to generate cold DMs');
+        }
+
+        // Hide summary section
+        const summaryContainer = document.querySelector('.summary-container');
+        if (summaryContainer) {
+          summaryContainer.style.display = 'none';
+        }
+
+        // Parse and format DMs
+        const dmsArray = dmResponse.dms || [];
+        let formattedDms = '';
+        dmsArray.forEach((dm, index) => {
+          formattedDms += `<div style="margin-bottom: 15px;"><strong>DM ${index + 1}:</strong><br>${dm.text}</div>`;
+        });
+
+        elements.dmText.innerHTML = formattedDms;
+        elements.dmResults.style.display = 'block';
+        elements.generateDmBtn.disabled = false;
+        elements.generateDmBtn.textContent = 'Generate Cold DM Examples';
+
+      } catch (error) {
+        console.error('Error:', error);
+        elements.errorText.textContent = error.message;
+        showView('error');
+        elements.generateDmBtn.disabled = false;
+        elements.generateDmBtn.textContent = 'Generate Cold DM Examples';
+      }
+    });
+
+    // Copy DMs to clipboard
+    elements.copyDmBtn.addEventListener('click', () => {
+      // Get text content (strips HTML) for clipboard
+      const text = elements.dmText.textContent || elements.dmText.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        elements.copyDmBtn.textContent = '✓ Copied!';
+        setTimeout(() => {
+          elements.copyDmBtn.textContent = 'Copy DMs to Clipboard';
+        }, 2000);
+      }).catch(err => {
+        console.error('Failed to copy:', err);
+      });
     });
   
     function showView(viewName) {
