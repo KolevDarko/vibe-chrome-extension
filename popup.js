@@ -3,6 +3,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const elements = {
       notLinkedIn: document.getElementById('not-linkedin'),
+      apiKeySetup: document.getElementById('api-key-setup'),
       ready: document.getElementById('ready'),
       loading: document.getElementById('loading'),
       result: document.getElementById('result'),
@@ -15,9 +16,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       generateDmBtn: document.getElementById('generate-dm-btn'),
       dmResults: document.getElementById('dm-results'),
       dmText: document.getElementById('dm-text'),
-      copyDmBtn: document.getElementById('copy-dm-btn')
+      copyDmBtn: document.getElementById('copy-dm-btn'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      saveApiKeyBtn: document.getElementById('save-api-key-btn'),
+      apiKeyStatus: document.getElementById('api-key-status'),
+      apiKeyDisplay: document.getElementById('api-key-display'),
+      changeApiKeyBtn: document.getElementById('change-api-key-btn')
     };
   
+    // Check for API key
+    const apiKeyResult = await chrome.storage.sync.get(['anthropicApiKey']);
+    const hasApiKey = !!apiKeyResult.anthropicApiKey;
+    
     // Check if we're on a LinkedIn profile page
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     
@@ -26,7 +36,66 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
   
-    showView('ready');
+    // Show API key setup if not set, otherwise show ready view
+    if (!hasApiKey) {
+      showView('apiKeySetup');
+    } else {
+      // Show masked API key
+      const maskedKey = maskApiKey(apiKeyResult.anthropicApiKey);
+      elements.apiKeyDisplay.textContent = maskedKey;
+      showView('ready');
+    }
+  
+    // Save API key handler
+    elements.saveApiKeyBtn.addEventListener('click', async () => {
+      const apiKey = elements.apiKeyInput.value.trim();
+      if (!apiKey) {
+        elements.apiKeyStatus.textContent = 'Please enter an API key';
+        elements.apiKeyStatus.style.color = '#d32f2f';
+        return;
+      }
+      
+      if (!apiKey.startsWith('sk-ant-')) {
+        elements.apiKeyStatus.textContent = 'Invalid API key format';
+        elements.apiKeyStatus.style.color = '#d32f2f';
+        return;
+      }
+      
+      try {
+        await chrome.storage.sync.set({ anthropicApiKey: apiKey });
+        elements.apiKeyStatus.textContent = '✓ API key saved successfully!';
+        elements.apiKeyStatus.style.color = '#2e7d32';
+        elements.apiKeyInput.value = '';
+        
+        // Show ready view after a short delay
+        setTimeout(() => {
+          elements.apiKeyDisplay.textContent = maskApiKey(apiKey);
+          showView('ready');
+        }, 1000);
+      } catch (error) {
+        elements.apiKeyStatus.textContent = 'Failed to save API key';
+        elements.apiKeyStatus.style.color = '#d32f2f';
+      }
+    });
+  
+    // Change API key handler
+    elements.changeApiKeyBtn.addEventListener('click', () => {
+      showView('apiKeySetup');
+      elements.apiKeyInput.value = '';
+      elements.apiKeyStatus.textContent = '';
+    });
+  
+    // Allow Enter key to save API key
+    elements.apiKeyInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        elements.saveApiKeyBtn.click();
+      }
+    });
+  
+    function maskApiKey(key) {
+      if (!key || key.length < 8) return '••••••••';
+      return key.substring(0, 8) + '••••' + key.substring(key.length - 4);
+    }
   
     // Summarize button click
     elements.summarizeBtn.addEventListener('click', async () => {
@@ -81,10 +150,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       elements.generateDmBtn.textContent = 'Generating...';
       
       try {
-        // Send only the URL to background script for API call
+        // Extract profile data from the page
+        const response = await chrome.tabs.sendMessage(tab.id, { action: 'extractProfile' });
+        
+        if (!response.success) {
+          throw new Error('Failed to extract profile data');
+        }
+        
+        // Send profile data to background script for API call
         const dmResponse = await chrome.runtime.sendMessage({
           action: 'generateColdDMs',
-          url: tab.url
+          data: { profile: response.data.profile, url: tab.url }
         });
 
         if (!dmResponse.success) {
@@ -133,9 +209,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   
     function showView(viewName) {
-      // Hide all view containers only
+      // Hide all view containers
       const viewContainers = [
         elements.notLinkedIn,
+        elements.apiKeySetup,
         elements.ready,
         elements.loading,
         elements.result,
@@ -151,6 +228,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Show the requested view
       if (viewName === 'notLinkedIn') {
         elements.notLinkedIn.style.display = 'block';
+      } else if (viewName === 'apiKeySetup') {
+        elements.apiKeySetup.style.display = 'block';
       } else if (viewName === 'ready') {
         elements.ready.style.display = 'block';
       } else if (viewName === 'loading') {
