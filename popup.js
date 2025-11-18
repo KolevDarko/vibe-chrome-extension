@@ -6,9 +6,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       apiKeySetup: document.getElementById('api-key-setup'),
       ready: document.getElementById('ready'),
       loading: document.getElementById('loading'),
+      loadingDms: document.getElementById('loading-dms'),
       result: document.getElementById('result'),
       error: document.getElementById('error'),
       summarizeBtn: document.getElementById('summarize-btn'),
+      suggestDmBtn: document.getElementById('suggest-dm-btn'),
       copyBtn: document.getElementById('copy-btn'),
       retryBtn: document.getElementById('retry-btn'),
       summaryText: document.getElementById('summary-text'),
@@ -21,7 +23,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       saveApiKeyBtn: document.getElementById('save-api-key-btn'),
       apiKeyStatus: document.getElementById('api-key-status'),
       apiKeyDisplay: document.getElementById('api-key-display'),
-      changeApiKeyBtn: document.getElementById('change-api-key-btn')
+      changeApiKeyBtn: document.getElementById('change-api-key-btn'),
+      clearBtn: document.getElementById('clear-btn')
     };
   
     // Check for API key
@@ -112,7 +115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Send to background script for API call
         const summaryResponse = await chrome.runtime.sendMessage({
             action: 'summarizeProfile',
-            data: { profile: response.data, url: tab.url }
+            data: { profile: response.data.profile, url: tab.url }
           });
     
           if (!summaryResponse.success) {
@@ -141,6 +144,81 @@ document.addEventListener('DOMContentLoaded', async () => {
   
     // Retry button
     elements.retryBtn.addEventListener('click', () => {
+      showView('ready');
+    });
+
+    // Suggest Cold DMs button (from ready view)
+    elements.suggestDmBtn.addEventListener('click', async () => {
+      elements.suggestDmBtn.disabled = true;
+      elements.suggestDmBtn.textContent = 'Generating...';
+      showView('loading-dms');
+      
+      try {
+        // Extract profile data from the page
+        const response = await chrome.tabs.sendMessage(tab.id, { action: 'extractProfile' });
+        
+        if (!response.success) {
+          throw new Error('Failed to extract profile data');
+        }
+        
+        // Send profile data to background script for API call
+        const dmResponse = await chrome.runtime.sendMessage({
+          action: 'generateColdDMs',
+          data: { profile: response.data.profile, url: tab.url }
+        });
+
+        if (!dmResponse.success) {
+          throw new Error(dmResponse.error || 'Failed to generate cold DMs');
+        }
+
+        // Show result view with DMs only (hide summary section)
+        const summaryContainer = document.querySelector('.summary-container');
+        if (summaryContainer) {
+          summaryContainer.style.display = 'none';
+        }
+
+        // Parse and format DMs
+        const dmsArray = dmResponse.dms || [];
+        let formattedDms = '';
+        dmsArray.forEach((dm, index) => {
+          formattedDms += `<div style="margin-bottom: 15px;"><strong>DM ${index + 1}:</strong><br>${dm.text}</div>`;
+        });
+
+        elements.dmText.innerHTML = formattedDms;
+        elements.dmResults.style.display = 'block';
+        showView('result');
+        elements.suggestDmBtn.disabled = false;
+        elements.suggestDmBtn.textContent = 'Suggest Cold DMs';
+
+      } catch (error) {
+        console.error('Error:', error);
+        elements.errorText.textContent = error.message;
+        showView('error');
+        elements.suggestDmBtn.disabled = false;
+        elements.suggestDmBtn.textContent = 'Suggest Cold DMs';
+      }
+    });
+
+    // Clear button - resets to initial ready view
+    elements.clearBtn.addEventListener('click', () => {
+      // Clear all result content
+      elements.summaryText.textContent = '';
+      elements.dmText.innerHTML = '';
+      elements.dmResults.style.display = 'none';
+      
+      // Show summary container again
+      const summaryContainer = document.querySelector('.summary-container');
+      if (summaryContainer) {
+        summaryContainer.style.display = 'block';
+      }
+      
+      // Reset button states
+      elements.generateDmBtn.disabled = false;
+      elements.generateDmBtn.textContent = 'Generate Cold DM Examples';
+      elements.suggestDmBtn.disabled = false;
+      elements.suggestDmBtn.textContent = 'Suggest Cold DMs';
+      
+      // Reset to ready view
       showView('ready');
     });
 
@@ -215,6 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         elements.apiKeySetup,
         elements.ready,
         elements.loading,
+        elements.loadingDms,
         elements.result,
         elements.error
       ];
@@ -234,6 +313,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         elements.ready.style.display = 'block';
       } else if (viewName === 'loading') {
         elements.loading.style.display = 'block';
+      } else if (viewName === 'loading-dms') {
+        elements.loadingDms.style.display = 'block';
       } else if (viewName === 'result') {
         elements.result.style.display = 'block';
       } else if (viewName === 'error') {

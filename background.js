@@ -68,7 +68,7 @@ async function summarizeProfile(profileData) {
     const systemPrompt = 'You are a helpful assistant that creates concise, professional summaries of LinkedIn profiles for recruiters. Focus on key skills, experience, and qualifications.';
     
     const profileText = formatProfileForPrompt(profileData.profile);
-    const userMessage = `Please create a professional summary of this LinkedIn profile:\n\n${profileText}\n\nProfile URL: ${profileData.url}`;
+    const userMessage = `Please create a professional summary of this LinkedIn profile data:\n\n${profileText}\n\n`;
 
     const summary = await callAnthropicAPI(systemPrompt, userMessage);
     return summary;
@@ -83,7 +83,7 @@ async function generateColdDMs(profileData) {
     const systemPrompt = 'You are a helpful assistant that generates professional, personalized cold DM messages for LinkedIn outreach. Create 3 different variations that are engaging, respectful, and show genuine interest in the person.';
     
     const profileText = formatProfileForPrompt(profileData.profile);
-    const userMessage = `Generate 3 professional cold DM messages for reaching out to this LinkedIn profile:\n\n${profileText}\n\nProfile URL: ${profileData.url}\n\nReturn the DMs as a JSON array with objects containing a "text" field. Format: [{"text": "DM 1"}, {"text": "DM 2"}, {"text": "DM 3"}]`;
+    const userMessage = `Generate 3 professional cold DM messages for reaching out to this LinkedIn profile:\n\n${profileText}\n\nReturn the DMs as a JSON array with objects containing a "text" field. Format: [{"text": "DM 1"}, {"text": "DM 2"}, {"text": "DM 3"}]`;
 
     const result = await callAnthropicAPI(systemPrompt, userMessage);
     

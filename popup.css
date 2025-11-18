@@ -96,6 +96,12 @@ body {
     color: #666;
   }
   
+  #loading-dms {
+    text-align: center;
+    color: #666;
+  }
+  
+  
   .summary-container {
     background: white;
     padding: 16px;

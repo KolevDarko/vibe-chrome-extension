@@ -32,14 +32,22 @@
           <span id="api-key-display" style="font-family: monospace;">••••••••</span>
           <button id="change-api-key-btn" style="margin-left: 10px; padding: 2px 8px; font-size: 11px; background: #0073b1; color: white; border: none; border-radius: 3px; cursor: pointer;">Change</button>
         </div>
-        <button id="summarize-btn" class="primary-btn">
+        <button id="summarize-btn" class="primary-btn" style="width: 100%; margin-bottom: 10px;">
           Generate Summary
+        </button>
+        <button id="suggest-dm-btn" class="primary-btn" style="width: 100%;">
+          Suggest Cold DMs
         </button>
       </div>
 
       <div id="loading" style="display: none;">
         <div class="loader"></div>
         <p>Generating summary...</p>
+      </div>
+
+      <div id="loading-dms" style="display: none;">
+        <div class="loader"></div>
+        <p>Generating cold DMs...</p>
       </div>
 
       <div id="result" style="display: none;">
@@ -60,6 +68,9 @@
         <p id="error-text"></p>
         <button id="retry-btn" class="secondary-btn">Retry</button>
       </div>
+    </div>
+    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd;">
+      <button id="clear-btn" class="secondary-btn" style="width: 100%;">Clear</button>
     </div>
   </div>
   <script src="popup.js"></script>
